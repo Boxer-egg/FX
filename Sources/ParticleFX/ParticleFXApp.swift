@@ -35,6 +35,24 @@ class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
 
         // Setup Status Bar Item
         setupStatusItem()
+
+        // SwiftUI 的 Settings 场景会在冷启动时被系统自动打开，而菜单栏 App 不应有可见窗口
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
+            self?.closeSettingsWindows()
+        }
+    }
+
+    /// Spotlight / Dock 重新唤起时（如 App 已在运行），阻止系统自动打开默认窗口（Settings）
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        closeSettingsWindows()
+        return false
+    }
+
+    /// 关闭带标题栏的窗口（菜单栏 App 的覆盖窗都是无边框窗口，带标题栏的只会是 Settings）
+    private func closeSettingsWindows() {
+        for window in NSApp.windows where window.styleMask.contains(.titled) {
+            window.close()
+        }
     }
     
     func setupStatusItem() {
