@@ -18,7 +18,6 @@ struct ParticleFXApp: App {
 class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
     var statusItem: NSStatusItem?
     var overlayManager: OverlayManager?
-    private var cancellables = Set<AnyCancellable>()
     var isEnabled: Bool = true
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -61,6 +60,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
         let toggleTitle = isEnabled ? NSLocalizedString("MENU_TOGGLE_DISABLE", bundle: .main, comment: "") : NSLocalizedString("MENU_TOGGLE_ENABLE", bundle: .main, comment: "")
         let toggleItem = NSMenuItem(title: toggleTitle, action: #selector(toggleAction), keyEquivalent: "t")
         toggleItem.keyEquivalentModifierMask = [.command, .shift]
+        toggleItem.image = toggleIcon
         menu.addItem(toggleItem)
         
         menu.addItem(NSMenuItem.separator())
@@ -70,6 +70,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
             let item = NSMenuItem(title: type.localizedName, action: #selector(typeAction(_:)), keyEquivalent: "\(index + 1)")
             item.keyEquivalentModifierMask = [.command]
             item.representedObject = type
+            item.image = NSImage(systemSymbolName: type.icon, accessibilityDescription: nil)
             item.state = (AppSettings.shared.currentType == type) ? .on : .off
             menu.addItem(item)
         }
@@ -102,11 +103,15 @@ class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
         statusItem?.menu = menu
     }
     
+    private var toggleIcon: NSImage? {
+        NSImage(systemSymbolName: isEnabled ? "eye.slash" : "eye", accessibilityDescription: nil)
+    }
+
     private func createSliderMenuItem(label: String, value: Binding<CGFloat>, range: ClosedRange<CGFloat>, format: String = "%.0f", unit: String = "", multiplier: CGFloat = 1.0) -> NSMenuItem {
         let item = NSMenuItem()
         let view = MenuSliderWrapper(label: label, value: value, range: range, format: format, unit: unit, multiplier: multiplier)
         let hostingView = NSHostingView(rootView: view)
-        hostingView.frame = NSRect(x: 0, y: 0, width: 250, height: 30)
+        hostingView.frame = NSRect(x: 0, y: 0, width: 264, height: 26)
         item.view = hostingView
         return item
     }
@@ -159,6 +164,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
                 item.title = isEnabled
                     ? NSLocalizedString("MENU_TOGGLE_DISABLE", bundle: .main, comment: "")
                     : NSLocalizedString("MENU_TOGGLE_ENABLE", bundle: .main, comment: "")
+                item.image = toggleIcon
             case #selector(typeAction(_:)):
                 if let type = item.representedObject as? ParticleType {
                     item.state = (AppSettings.shared.currentType == type) ? .on : .off
@@ -181,21 +187,24 @@ struct MenuSliderWrapper: View {
     let format: String
     let unit: String
     let multiplier: CGFloat
-    
+    // 订阅设置变化，保证拖动滑块时数值标签实时刷新
+    @ObservedObject var settings = AppSettings.shared
+
     var body: some View {
-        HStack {
+        HStack(spacing: 6) {
             Text(label)
                 .font(.system(size: 13))
-                .frame(width: 60, alignment: .leading)
-            
+                .frame(width: 64, alignment: .leading)
+
             Slider(value: $value, in: range)
                 .controlSize(.small)
-            
+
             Text(String(format: format, value * multiplier) + unit)
                 .font(.system(size: 12, design: .monospaced))
-                .frame(width: 45, alignment: .trailing)
+                .foregroundStyle(.secondary)
+                .frame(width: 48, alignment: .trailing)
         }
-        .padding(.horizontal, 10)
+        .padding(.horizontal, 12)
     }
 }
 

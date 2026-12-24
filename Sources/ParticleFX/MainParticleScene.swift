@@ -14,6 +14,8 @@ class MainParticleScene: SKScene {
         self.anchorPoint = .zero
         // 氛围类粒子 30fps 足够，多显示器下可显著降低 GPU/CPU 占用
         view.preferredFramesPerSecond = 30
+        // 所有发射器均显式设置 zPosition，无兄弟节点顺序依赖，可跳过重排序（SpriteKit 官方建议）
+        view.ignoresSiblingOrder = true
         setupEmitters()
     }
     
