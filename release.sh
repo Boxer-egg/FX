@@ -50,6 +50,12 @@ echo "=== [1/3] 构建 $APP_NAME $VERSION ==="
 make bundle VERSION="$VERSION"
 
 # ---------- 打包 DMG ----------
+echo "=== 校验 App 签名完整性 ==="
+codesign --verify --deep --strict "${APP_NAME}.app" || {
+    echo "错误: App 签名校验失败，中止发布（请检查 Makefile 签名步骤）"
+    exit 1
+}
+
 DMG="${APP_NAME}-${VERSION}.dmg"
 echo "=== [2/3] 打包 $DMG ==="
 ./create_dmg.sh "${APP_NAME}.app" "$DMG"

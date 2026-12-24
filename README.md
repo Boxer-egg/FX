@@ -21,10 +21,12 @@ macOS 菜单栏粒子特效应用：让雪花、樱花、落叶、萤火虫飘�
 
 1. 从 [Releases](https://github.com/Boxer-egg/FX/releases/latest) 下载 `ParticleFX.dmg`
 2. 打开 DMG，将 **ParticleFX.app** 拖入 **Applications**
-3. 首次启动如提示"无法验证开发者"：右键点按 App → **打开**；或执行：
-   ```bash
-   xattr -dr com.apple.quarantine /Applications/ParticleFX.app
-   ```
+3. App 未做开发者证书公证，首次启动如被 Gatekeeper 拦截（提示"无法验证开发者"或"已损坏"），任选一种方式：
+   - **终端移除隔离属性（推荐）**：
+     ```bash
+     sudo xattr -rd com.apple.quarantine /Applications/ParticleFX.app
+     ```
+   - **系统设置放行**：系统设置 → 隐私与安全性 → 滑到底部点击「仍要打开」（旧版 macOS 也可右键 App →「打开」）
 
 ## 使用
 

@@ -40,6 +40,11 @@ bundle: build
 	@echo '</dict>' >> $(APP_PATH)/Contents/Info.plist
 	@echo '</plist>' >> $(APP_PATH)/Contents/Info.plist
 
+	@echo "Ad-hoc signing app bundle..."
+	# SwiftPM 二进制自带的是裸 Mach-O 临时签名，拷入 Info.plist/资源后签名校验会失败导致"已损坏"，
+	# 必须在组装完成后对整个 bundle 重新签名（与 Spk 相同做法）
+	codesign --force --sign - $(APP_PATH)
+
 run: bundle
 	open $(BUNDLE_NAME)
 
