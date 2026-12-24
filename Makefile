@@ -1,4 +1,5 @@
-APP_NAME = ParticleFX
+APP_NAME = FX
+BIN_NAME = ParticleFX
 VERSION ?= 0.1
 BUNDLE_NAME = $(APP_NAME).app
 BUILD_DIR = .build/release
@@ -15,14 +16,14 @@ bundle: build
 	@echo "Creating app bundle..."
 	mkdir -p $(MACOS_DIR)
 	mkdir -p $(RESOURCES_DIR)
-	cp $(BUILD_DIR)/$(APP_NAME) $(MACOS_DIR)/
-	
+	cp $(BUILD_DIR)/$(BIN_NAME) $(MACOS_DIR)/$(APP_NAME)
+
 	@echo "Copying resources..."
 	cp Assets/AppIcon.icns $(RESOURCES_DIR)/
 	# Find lproj directories inside the build products and copy them to Resources
 	# Use -mindepth 1 to avoid copying the parent directory itself
 	find .build -name "*.lproj" -type d -exec cp -R {} $(RESOURCES_DIR)/ \;
-	
+
 	@echo "Creating Info.plist..."
 	@echo '<?xml version="1.0" encoding="UTF-8"?>' > $(APP_PATH)/Contents/Info.plist
 	@echo '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">' >> $(APP_PATH)/Contents/Info.plist
@@ -31,6 +32,7 @@ bundle: build
 	@echo '    <key>CFBundleExecutable</key><string>$(APP_NAME)</string>' >> $(APP_PATH)/Contents/Info.plist
 	@echo '    <key>CFBundleIdentifier</key><string>com.user.ParticleFX</string>' >> $(APP_PATH)/Contents/Info.plist
 	@echo '    <key>CFBundleName</key><string>$(APP_NAME)</string>' >> $(APP_PATH)/Contents/Info.plist
+	@echo '    <key>CFBundleDisplayName</key><string>$(APP_NAME)</string>' >> $(APP_PATH)/Contents/Info.plist
 	@echo '    <key>CFBundleIconFile</key><string>AppIcon</string>' >> $(APP_PATH)/Contents/Info.plist
 	@echo '    <key>CFBundlePackageType</key><string>APPL</string>' >> $(APP_PATH)/Contents/Info.plist
 	@echo '    <key>CFBundleShortVersionString</key><string>$(VERSION)</string>' >> $(APP_PATH)/Contents/Info.plist

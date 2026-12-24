@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# 发布 ParticleFX：构建 → 打包 DMG → 上传 GitHub Release
+# 发布 FX：构建 → 打包 DMG → 上传 GitHub Release
 # 用法: ./release.sh <版本号>
 # 示例: ./release.sh 0.2
 #
@@ -10,7 +10,8 @@
 
 set -euo pipefail
 
-APP_NAME="ParticleFX"
+APP_NAME="FX"
+LEGACY_ASSET_NAME="ParticleFX.dmg"
 REPO="Boxer-egg/FX"
 VERSION="${1:-}"
 
@@ -33,7 +34,7 @@ if ! "$GH" auth status >/dev/null 2>&1; then
 fi
 
 # Release 标签基于远端 main，必须保证本地提交已推送
-git fetch origin main --quiet
+git fetch origin main --quiet 2>/dev/null || true
 if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then
     echo "错误: 本地 HEAD 与 origin/main 不一致，请先 git push"
     exit 1
@@ -71,10 +72,10 @@ hdiutil detach "$MP" -force >/dev/null 2>&1
 
 # ---------- 发布 Release ----------
 echo "=== [3/3] 上传 Release $TAG 到 $REPO ==="
-# 同时上传固定文件名副本，供官网/README 使用永久下载链接：
-# https://github.com/Boxer-egg/FX/releases/latest/download/ParticleFX.dmg
+# 同时上传固定文件名副本（FX.dmg）及旧名兼容副本（ParticleFX.dmg），保证旧链接不失效
 cp "$DMG" "${APP_NAME}.dmg"
-"$GH" release create "$TAG" "$DMG" "${APP_NAME}.dmg" \
+cp "$DMG" "$LEGACY_ASSET_NAME"
+"$GH" release create "$TAG" "$DMG" "${APP_NAME}.dmg" "$LEGACY_ASSET_NAME" \
     --repo "$REPO" \
     --title "$APP_NAME $VERSION" \
     --generate-notes

@@ -51,9 +51,12 @@ echo "复制应用..."
 cp -R "$APP_PATH" "$MOUNT_POINT/"
 [ -d "$MOUNT_POINT/${APP_NAME}.app" ] || { echo "错误: 应用未成功复制到挂载点"; exit 1; }
 
-# 4. 创建 Applications 符号链接
+# 4. 创建 Applications 符号链接 + 附带首次打开放行说明
 echo "创建 Applications 链接..."
 ln -sf /Applications "$MOUNT_POINT/Applications"
+if [ -f "docs/首次打开放行.txt" ]; then
+    cp "docs/首次打开放行.txt" "$MOUNT_POINT/"
+fi
 
 # 5. 设置窗口布局
 echo "设置窗口布局..."
@@ -67,14 +70,17 @@ tell application "Finder"
         set current view of container window to icon view
         set toolbar visible of container window to false
         set statusbar visible of container window to false
-        set bounds of container window to {100, 100, 600, 450}
+        set bounds of container window to {100, 100, 600, 510}
 
         set icon size of icon view options of container window to 96
         set text size of icon view options of container window to 14
         set arrangement of icon view options of container window to not arranged
 
-        set position of item "${APP_NAME}.app" of container window to {120, 200}
-        set position of item "Applications" of container window to {380, 200}
+        set position of item "${APP_NAME}.app" of container window to {140, 175}
+        set position of item "Applications" of container window to {360, 175}
+        if exists item "首次打开放行.txt" of container window then
+            set position of item "首次打开放行.txt" of container window to {250, 305}
+        end if
 
         close
     end tell
