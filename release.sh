@@ -45,6 +45,11 @@ if "$GH" release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
     echo "错误: Release $TAG 已存在，请先删除或换版本号"
     exit 1
 fi
+# 同时检查远端 Tag 是否已存在（防止误挂到历史遗留的旧 tag 上，导致 Release 创建时间继承旧 tag 时间）
+if "$GH" api "repos/${REPO}/git/ref/tags/${TAG}" >/dev/null 2>&1; then
+    echo "错误: 远端 Tag $TAG 已存在（非本次新建）。为避免 Release 挂到旧提交上，请换版本号或先删除旧 Tag"
+    exit 1
+fi
 
 # ---------- 构建 ----------
 echo "=== [1/3] 构建 $APP_NAME $VERSION ==="
