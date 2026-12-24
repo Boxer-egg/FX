@@ -60,6 +60,15 @@ DMG="${APP_NAME}-${VERSION}.dmg"
 echo "=== [2/3] 打包 $DMG ==="
 ./create_dmg.sh "${APP_NAME}.app" "$DMG"
 
+echo "=== 校验 DMG 内应用签名 ==="
+MP=$(hdiutil attach "$DMG" -nobrowse -noverify 2>/dev/null | grep -oE '/Volumes/.*' | head -1 || true)
+if [ -z "$MP" ] || ! codesign --verify --deep --strict "$MP/${APP_NAME}.app"; then
+    [ -n "$MP" ] && hdiutil detach "$MP" -force >/dev/null 2>&1
+    echo "错误: DMG 内应用签名校验失败，中止发布"
+    exit 1
+fi
+hdiutil detach "$MP" -force >/dev/null 2>&1
+
 # ---------- 发布 Release ----------
 echo "=== [3/3] 上传 Release $TAG 到 $REPO ==="
 # 同时上传固定文件名副本，供官网/README 使用永久下载链接：

@@ -3,17 +3,25 @@
 # 创建带 Applications 快捷方式的 DMG 安装包
 # 用法: ./create_dmg.sh <app路径> [输出dmg名称]
 
-set -e
+set -euo pipefail
 
-# 配置
 APP_PATH="${1:-ParticleFX.app}"
+DMG_NAME="${2:-$(basename "$APP_PATH" .app).dmg}"
 APP_NAME=$(basename "$APP_PATH" .app)
 VOL_NAME="${APP_NAME}"
-DMG_NAME="${2:-${APP_NAME}.dmg}"
-TEMP_DMG="temp_${APP_NAME}.dmg"
-MOUNT_POINT="/Volumes/${VOL_NAME}"
+TEMP_DMG="temp_${APP_NAME}_$$.dmg"
+MOUNT_POINT=""
 
-# 检查 app 是否存在
+# 退出时兜底卸载临时卷，防止残留挂载占用卷名导致后续打包拷贝错位置
+cleanup() {
+    if [ -n "$MOUNT_POINT" ] && mount | grep -qF " on $MOUNT_POINT "; then
+        hdiutil detach "$MOUNT_POINT" -force >/dev/null 2>&1 || true
+    fi
+    rm -f "$TEMP_DMG"
+}
+trap cleanup EXIT
+
+# 前置检查
 if [ ! -d "$APP_PATH" ]; then
     echo "错误: 找不到 $APP_PATH"
     echo "用法: $0 <app路径> [输出dmg名称]"
@@ -22,44 +30,36 @@ fi
 
 echo "=== 创建 DMG: $APP_NAME ==="
 
-# 清理旧的临时文件
-if [ -f "$TEMP_DMG" ]; then
-    rm -f "$TEMP_DMG"
-fi
-
-# 1. 创建临时可读写 DMG（留足空间放图标和链接）
+# 1. 创建临时可读写 DMG（随机文件名避免与残留文件冲突）
 echo "创建临时 DMG..."
-hdiutil create \
-    "$TEMP_DMG" \
-    -size 200m \
-    -volname "$VOL_NAME" \
-    -fs HFS+ \
-    -type UDIF
+rm -f "$TEMP_DMG"
+hdiutil create "$TEMP_DMG" -size 200m -volname "$VOL_NAME" -fs HFS+ -type UDIF >/dev/null
 
-# 2. 挂载 DMG
+# 2. 挂载 DMG，并从输出解析实际挂载点（可能是 /Volumes/xxx 1）
 echo "挂载 DMG..."
-hdiutil attach "$TEMP_DMG" -noverify -nobrowse
+ATTACH_OUTPUT=$(hdiutil attach "$TEMP_DMG" -noverify -nobrowse)
+MOUNT_POINT=$(echo "$ATTACH_OUTPUT" | grep -oE '/Volumes/.*' | head -n 1 || true)
 
-# 等待挂载完成
-sleep 1
+if [ -z "$MOUNT_POINT" ] || [ ! -d "$MOUNT_POINT" ] || ! mount | grep -qF " on $MOUNT_POINT "; then
+    echo "错误: DMG 挂载失败，输出为: $ATTACH_OUTPUT"
+    exit 1
+fi
+echo "实际挂载点: $MOUNT_POINT"
 
-# 3. 复制 .app 到 DMG
+# 3. 复制 .app 到实际挂载点
 echo "复制应用..."
 cp -R "$APP_PATH" "$MOUNT_POINT/"
+[ -d "$MOUNT_POINT/${APP_NAME}.app" ] || { echo "错误: 应用未成功复制到挂载点"; exit 1; }
 
 # 4. 创建 Applications 符号链接
 echo "创建 Applications 链接..."
 ln -sf /Applications "$MOUNT_POINT/Applications"
 
-# 5. 创建背景图文件夹并设置窗口布局
+# 5. 设置窗口布局
 echo "设置窗口布局..."
 mkdir -p "$MOUNT_POINT/.background"
 
-# 创建一个简单的背景图（可选：你可以替换为自己的背景图）
-# 如果需要自定义背景图，取消下面这行的注释并修改路径：
-# cp "background.png" "$MOUNT_POINT/.background/background.png"
-
-# 使用 AppleScript 设置 Finder 窗口布局
+# AppleScript 使用文件系统卷标名（hdiutil -volname 指定），与实际挂载路径名无关
 osascript <<EOF
 tell application "Finder"
     tell disk "$VOL_NAME"
@@ -73,7 +73,6 @@ tell application "Finder"
         set text size of icon view options of container window to 14
         set arrangement of icon view options of container window to not arranged
 
-        -- 设置图标位置 (左边放 app，右边放 Applications)
         set position of item "${APP_NAME}.app" of container window to {120, 200}
         set position of item "Applications" of container window to {380, 200}
 
@@ -85,26 +84,26 @@ EOF
 # 等待 Finder 写入 .DS_Store
 sleep 2
 
-# 6. 卸载 DMG
+# 6. 卸载临时 DMG（带重试与结果校验）
 echo "卸载 DMG..."
-hdiutil detach "$MOUNT_POINT" -force || true
+for i in 1 2 3; do
+    hdiutil detach "$MOUNT_POINT" -force >/dev/null 2>&1 || true
+    mount | grep -qF " on $MOUNT_POINT " || break
+    sleep 1
+done
+if mount | grep -qF " on $MOUNT_POINT "; then
+    echo "错误: 临时 DMG 无法卸载: $MOUNT_POINT"
+    exit 1
+fi
+MOUNT_POINT=""
 
 # 7. 转换为只读压缩 DMG
 echo "压缩为最终 DMG..."
-if [ -f "$DMG_NAME" ]; then
-    rm -f "$DMG_NAME"
-fi
-
-hdiutil convert "$TEMP_DMG" \
-    -format UDZO \
-    -o "$DMG_NAME"
-
-# 8. 清理
+rm -f "$DMG_NAME"
+hdiutil convert "$TEMP_DMG" -format UDZO -o "$DMG_NAME" >/dev/null
 rm -f "$TEMP_DMG"
+trap - EXIT
 
 echo ""
 echo "=== 完成 ==="
 echo "输出文件: $DMG_NAME"
-echo ""
-echo "测试安装:"
-echo "  hdiutil attach $DMG_NAME"
