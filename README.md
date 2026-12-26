@@ -4,9 +4,9 @@ macOS 菜单栏粒子特效应用：让雪花、樱花、落叶、萤火虫飘�
 
 | ❄️ 雪花 | 🌸 樱花 |
 | :---: | :---: |
-| ![雪花效果](docs/screenshot-snow.png) | ![樱花效果](docs/screenshot-sakura.png) |
+| ![雪花效果](docs/screenshot-snow.jpg) | ![樱花效果](docs/screenshot-sakura.jpg) |
 | **🍂 落叶** | **✨ 萤火虫** |
-| ![落叶效果](docs/screenshot-leaves.png) | ![萤火虫效果](docs/screenshot-fireflies.png) |
+| ![落叶效果](docs/screenshot-leaves.jpg) | ![萤火虫效果](docs/screenshot-fireflies.jpg) |
 
 ## 功能
 
